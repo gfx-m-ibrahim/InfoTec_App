@@ -7,7 +7,10 @@
 // No manifest here on purpose: "Add to Home Screen" then saves the whole link, key included.
 (function(){
 var $=function(i){return document.getElementById(i)},S=crypto.subtle,bin;
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator){var had=!!navigator.serviceWorker.controller,used=false;navigator.serviceWorker.register('sw.js');
+ // A new version is ready: open it at once, or ask when some work has started.
+ document.addEventListener('pointerdown',function(){used=true},true);
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had){had=true;return}var go=function(){location.reload()};if(used&&window.say)say('فيه نسخة جديدة','افتحها',go);else go()})}
 function find(s){var m=/[#&]k=([\w-]{43})/.exec(s);return m&&m[1]}
 function old(v){try{if(v===undefined)return localStorage.infotecKey;if(v)localStorage.infotecKey=v;else localStorage.removeItem('infotecKey')}catch(e){}}
 // app.bin = iv(12) data
