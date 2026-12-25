@@ -1,0 +1,24 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>انفو تك</title>
+<meta name="robots" content="noindex,nofollow"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="انفو تك"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f4f4f9">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-content:center;gap:14px;padding:24px;font:17px/1.6 -apple-system,system-ui,sans-serif;background:linear-gradient(#f4f4f9,#e6e5f0);color:#14161c;text-align:center}img{width:84px;border-radius:20px;margin:auto}form{display:grid;gap:12px;width:min(320px,86vw)}input{font:inherit;min-height:50px;border:1px solid #d5d6e0;border-radius:16px;padding:0 16px;text-align:left;direction:ltr}button{font:inherit;font-weight:600;min-height:50px;border:0;border-radius:25px;background:#6554c0;color:#fff}button:disabled{opacity:.6}p{margin:0;min-height:1.6em}[hidden]{display:none!important}</style></head>
+<body><img src="icon-180.png" alt=""><p id="m" role="status">بيفتح…</p><form id="f" hidden><input id="p" aria-label="اللينك السري" placeholder="https://…#k=…" autocomplete="off" required><button>افتح</button></form>
+<script>
+// The app is encrypted (AES-256-GCM) and its random key is the last part of the private link (#k=...). Browsers never send that part to a server, so the public files alone cannot be opened.
+// No manifest here on purpose: "Add to Home Screen" then saves the whole link, key included.
+(function(){
+var $=function(i){return document.getElementById(i)},S=crypto.subtle,bin;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+function find(s){var m=/[#&]k=([\w-]{43})/.exec(s);return m&&m[1]}
+function old(v){try{if(v===undefined)return localStorage.infotecKey;if(v)localStorage.infotecKey=v;else localStorage.removeItem('infotecKey')}catch(e){}}
+// app.bin = iv(12) data
+function show(k){var b=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)});return S.importKey('raw',b,'AES-GCM',false,['decrypt']).then(function(q){return S.decrypt({name:'AES-GCM',iv:bin.slice(0,12)},q,bin.slice(12))}).then(function(b){return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()})}
+// The page takes the place of this one, and its scripts run in order.
+function run(h){var n=new DOMParser().parseFromString(h,'text/html'),H=document.documentElement;H.lang=n.documentElement.lang;H.dir=n.documentElement.dir;
+ H.replaceChild(document.adoptNode(n.head),document.head);H.replaceChild(document.adoptNode(n.body),document.body);
+ Array.from(document.querySelectorAll('script')).forEach(function(s){if(s.type&&s.type!='text/javascript')return;var c=document.createElement('script');c.text=s.text;s.replaceWith(c)})}
+function ask(m){$('f').hidden=false;$('m').textContent=m}
+function open(k){return show(k).then(function(h){old(k);if(!find(location.hash)){var d=/[#&](d=.*)$/.exec(location.hash);history.replaceState(null,'',location.pathname+'#k='+k+(d?'&'+d[1]:''))}run(h)})}
+$('f').onsubmit=function(e){e.preventDefault();var k=find($('p').value);if(!k)return ask('اللينك ناقص: انسخه كله لحد آخره');open(k).catch(function(){ask('اللينك ده قديم أو مش صح')})};
+fetch('app.bin').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(b){bin=b;var k=find(location.hash)||old();if(!k)return ask('الصق اللينك السري كله');return open(k).catch(function(){old('');ask('اللينك ده قديم. الصق اللينك الجديد')})}).catch(function(){$('m').textContent='محتاج نت أول مرة. وصّل النت وافتحه تاني.'});
+})();
+</script></body></html>
