@@ -7,10 +7,17 @@
 // No manifest here on purpose: "Add to Home Screen" then saves the whole link, key included.
 (function(){
 var $=function(i){return document.getElementById(i)},S=crypto.subtle,bin;
-if('serviceWorker' in navigator){var had=!!navigator.serviceWorker.controller,used=false;navigator.serviceWorker.register('sw.js');
- // A new version is ready: open it at once, or ask when some work has started.
- document.addEventListener('pointerdown',function(){used=true},true);
- navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had){had=true;return}var go=function(){location.reload()};if(used&&window.say)say('توجد نسخة جديدة','فتح',go);else go()})}
+var HERE=null,used=false; // HERE = the version that is open: {n: its number, v, bin: the sum of app.bin}
+// What the site has now, and what is kept on this phone. The site is asked past every copy on the way, and has 4 seconds.
+function ver(now){var c=new AbortController(),t=setTimeout(function(){c.abort()},4000);return fetch('ver.json'+(now?'?t='+Date.now():''),{cache:now?'no-store':'default',signal:c.signal}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){clearTimeout(t);return j&&j.n?j:null},function(){clearTimeout(t);return null})}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){});document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})},function(){});
+ document.addEventListener('pointerdown',function(){used=true},true);document.addEventListener('keydown',function(){used=true},true);
+ // Another copy is kept now. It is said only when it is newer than the open one: open it at once, or ask when some work has started. The work is saved before the page opens again.
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!HERE)return;ver().then(function(j){if(!j||j.n<=HERE.n)return;var go=function(){if(window.KEEP)try{KEEP()}catch(e){}setTimeout(function(){location.reload()},window.KEEP?700:0)};if(used&&window.say)say('توجد نسخة جديدة','فتح',go);else go()})})}
+// The app itself: the newest the site has, or the one kept here when there is no internet or the site is in the middle of a change.
+function sum(b){return S.digest('SHA-256',b).then(function(d){return Array.from(new Uint8Array(d)).map(function(x){return('0'+x.toString(16)).slice(-2)}).join('')})}
+function get(u,o){return fetch(u,o).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()})}
+function app(){return Promise.all([ver(),ver(true)]).then(function(q){var mine=q[0],site=q[1],kept=function(){return get('app.bin').then(function(b){HERE=mine||site||{n:0};return b})};if(!site||mine&&mine.n>=site.n)return kept();return get('app.bin?v='+site.v,{cache:'no-store'}).then(function(b){return sum(b).then(function(h){if(h!=site.bin)throw 0;HERE=site;return b})}).catch(kept)})}
 function find(s){var m=/[#&]k=([\w-]{43})/.exec(s);return m&&m[1]}
 function old(v){try{if(v===undefined)return localStorage.infotecKey;if(v)localStorage.infotecKey=v;else localStorage.removeItem('infotecKey')}catch(e){}}
 // app.bin = iv(12) data
@@ -22,6 +29,6 @@ function run(h){var n=new DOMParser().parseFromString(h,'text/html'),H=document.
 function ask(m){$('f').hidden=false;$('m').textContent=m}
 function open(k){return show(k).then(function(h){old(k);if(!find(location.hash)){var d=/[#&](d=.*)$/.exec(location.hash);history.replaceState(null,'',location.pathname+'#k='+k+(d?'&'+d[1]:''))}run(h)})}
 $('f').onsubmit=function(e){e.preventDefault();var k=find($('p').value);if(!k)return ask('الرابط ناقص: انسخه كاملًا حتى آخره');open(k).catch(function(){ask('هذا الرابط قديم أو غير صحيح')})};
-fetch('app.bin').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(b){bin=b;var k=find(location.hash)||old();if(!k)return ask('الصق الرابط السري كاملًا');return open(k).catch(function(){old('');ask('هذا الرابط قديم. الصق الرابط الجديد')})}).catch(function(){$('m').textContent='يحتاج إلى الإنترنت في المرة الأولى. اتصل بالإنترنت ثم افتحه مرة أخرى.'});
+app().then(function(b){bin=b;var k=find(location.hash)||old();if(!k)return ask('الصق الرابط السري كاملًا');return open(k).catch(function(){old('');ask('هذا الرابط قديم. الصق الرابط الجديد')})}).catch(function(){$('m').textContent='يحتاج إلى الإنترنت في المرة الأولى. اتصل بالإنترنت ثم افتحه مرة أخرى.'});
 })();
 </script></body></html>
